@@ -1,0 +1,1326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Madisons' Nutrition Tool</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #ffffff;
+      --bg-secondary: #f5f5f4;
+      --bg-tertiary: #f0efed;
+      --text: #1a1a1a;
+      --text-secondary: #6b6b6b;
+      --text-tertiary: #9a9a9a;
+      --border: rgba(0,0,0,0.12);
+      --border-mid: rgba(0,0,0,0.22);
+      --radius-sm: 6px;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --blue: #378ADD;
+      --green: #1D9E75;
+      --amber: #BA7517;
+      --red: #E24B4A;
+      --red-bg: #FCEBEB;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1c1c1c;
+        --bg-secondary: #272727;
+        --bg-tertiary: #2f2f2f;
+        --text: #f0f0f0;
+        --text-secondary: #a0a0a0;
+        --text-tertiary: #707070;
+        --border: rgba(255,255,255,0.1);
+        --border-mid: rgba(255,255,255,0.2);
+        --red-bg: #2a1515;
+      }
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+      font-size: 14px;
+      color: var(--text);
+      background: var(--bg-tertiary);
+      min-height: 100vh;
+    }
+
+    /* ── SCREENS ── */
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    /* ── AUTH ── */
+    .auth-wrap {
+      max-width: 400px;
+      margin: 60px auto;
+      padding: 0 20px;
+    }
+    .auth-logo {
+      font-size: 20px;
+      font-weight: 500;
+      margin-bottom: 8px;
+    }
+    .auth-logo span {
+      font-size: 13px;
+      font-weight: 400;
+      color: var(--text-secondary);
+      margin-left: 6px;
+    }
+    .auth-tagline {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-bottom: 28px;
+    }
+    .card {
+      background: var(--bg);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+    }
+    .card-title {
+      font-size: 15px;
+      font-weight: 500;
+      margin-bottom: 18px;
+    }
+    .field { margin-bottom: 14px; }
+    .field label {
+      display: block;
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+    .field input,
+    .field select,
+    .field textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border: 0.5px solid var(--border-mid);
+      border-radius: var(--radius-md);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      font-family: inherit;
+      transition: border-color 0.15s;
+    }
+    .field input:focus,
+    .field select:focus {
+      outline: none;
+      border-color: var(--text-secondary);
+    }
+    .field textarea { resize: vertical; min-height: 64px; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border: 0.5px solid var(--border-mid);
+      border-radius: var(--radius-md);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 0.15s, opacity 0.15s;
+      white-space: nowrap;
+    }
+    .btn:hover { background: var(--bg-secondary); }
+    .btn.primary {
+      background: var(--text);
+      color: var(--bg);
+      border-color: var(--text);
+    }
+    .btn.primary:hover { opacity: 0.82; }
+    .btn.full { width: 100%; }
+    .btn.sm { padding: 5px 10px; font-size: 12px; }
+    .btn.danger { border-color: var(--red); color: var(--red); }
+    .btn.danger:hover { background: var(--red-bg); }
+
+    .err {
+      font-size: 12px;
+      color: var(--red);
+      margin-top: 8px;
+      min-height: 16px;
+    }
+    .auth-toggle {
+      font-size: 12px;
+      color: var(--text-secondary);
+      text-align: center;
+      margin-top: 14px;
+      cursor: pointer;
+    }
+    .auth-toggle a { color: var(--text); text-decoration: underline; cursor: pointer; }
+
+    /* ── MAIN LAYOUT ── */
+    .main-layout {
+      display: grid;
+      grid-template-columns: 230px 1fr;
+      min-height: 100vh;
+    }
+
+    /* ── SIDEBAR ── */
+    .sidebar {
+      background: var(--bg);
+      border-right: 0.5px solid var(--border);
+      padding: 20px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+    }
+    .sidebar-logo {
+      font-size: 15px;
+      font-weight: 500;
+      margin-bottom: 2px;
+    }
+    .sidebar-logo span {
+      font-size: 11px;
+      font-weight: 400;
+      color: var(--text-secondary);
+      display: block;
+      margin-top: 1px;
+    }
+    .sidebar-coach {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-bottom: 16px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 0.5px solid var(--border);
+    }
+    .sidebar-section {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-tertiary);
+      font-weight: 500;
+      margin-bottom: 6px;
+      margin-top: 4px;
+    }
+    .client-list { list-style: none; flex: 1; }
+    .client-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 10px;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      font-size: 12px;
+      color: var(--text-secondary);
+      transition: background 0.1s, color 0.1s;
+      margin-bottom: 1px;
+    }
+    .client-item:hover { background: var(--bg-secondary); color: var(--text); }
+    .client-item.active {
+      background: var(--bg-secondary);
+      color: var(--text);
+      font-weight: 500;
+    }
+    .client-del {
+      font-size: 11px;
+      color: var(--red);
+      opacity: 0;
+      cursor: pointer;
+      padding: 0 2px;
+      transition: opacity 0.1s;
+    }
+    .client-item:hover .client-del { opacity: 1; }
+    .sidebar-actions {
+      margin-top: auto;
+      padding-top: 16px;
+      border-top: 0.5px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    /* ── MAIN CONTENT ── */
+    .main-content {
+      padding: 28px 32px;
+      max-width: 860px;
+    }
+
+    .no-client {
+      color: var(--text-secondary);
+      font-size: 14px;
+      padding: 60px 0;
+      text-align: center;
+    }
+    .no-client p { margin-bottom: 16px; }
+
+    /* ── TABS ── */
+    .tabs {
+      display: flex;
+      gap: 0;
+      border-bottom: 0.5px solid var(--border);
+      margin-bottom: 24px;
+    }
+    .tab {
+      padding: 9px 16px;
+      font-size: 13px;
+      cursor: pointer;
+      color: var(--text-secondary);
+      border-bottom: 2px solid transparent;
+      margin-bottom: -0.5px;
+      transition: color 0.1s;
+    }
+    .tab:hover { color: var(--text); }
+    .tab.active {
+      color: var(--text);
+      border-bottom-color: var(--text);
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* ── INTAKE FORM ── */
+    .section-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-tertiary);
+      font-weight: 500;
+      margin: 22px 0 10px;
+    }
+    .section-label:first-child { margin-top: 0; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .form-grid.three { grid-template-columns: 1fr 1fr 1fr; }
+    .span2 { grid-column: span 2; }
+
+    .skip-link {
+      font-size: 11px;
+      color: var(--text-tertiary);
+      cursor: pointer;
+      margin-top: 3px;
+      display: inline-block;
+    }
+    .skip-link:hover { color: var(--text-secondary); }
+    .skipped-pill {
+      display: inline-block;
+      font-size: 10px;
+      background: var(--bg-secondary);
+      border: 0.5px solid var(--border);
+      border-radius: 4px;
+      padding: 1px 6px;
+      color: var(--text-tertiary);
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+
+    /* Radio groups */
+    .radio-group { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+    .radio-opt {
+      padding: 5px 11px;
+      border: 0.5px solid var(--border-mid);
+      border-radius: var(--radius-md);
+      font-size: 12px;
+      cursor: pointer;
+      transition: background 0.1s, color 0.1s;
+      color: var(--text-secondary);
+    }
+    .radio-opt:hover { background: var(--bg-secondary); color: var(--text); }
+    .radio-opt.selected {
+      background: var(--text);
+      color: var(--bg);
+      border-color: var(--text);
+    }
+
+    /* Sliders */
+    .slider-wrap { margin-top: 6px; }
+    .slider-row { display: flex; align-items: center; gap: 12px; }
+    .slider-row input[type=range] { flex: 1; }
+    .slider-val {
+      font-size: 13px;
+      font-weight: 500;
+      min-width: 52px;
+      text-align: right;
+      color: var(--text);
+    }
+
+    /* Meal weights table */
+    .meal-weights {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      margin-top: 8px;
+    }
+    .meal-weights th {
+      text-align: left;
+      padding: 5px 8px;
+      color: var(--text-secondary);
+      font-weight: 400;
+      border-bottom: 0.5px solid var(--border);
+    }
+    .meal-weights td { padding: 5px 8px; border-bottom: 0.5px solid var(--border); }
+    .meal-weights td:last-child { border-bottom: none; }
+    .meal-weights input {
+      width: 64px;
+      padding: 3px 7px;
+      font-size: 12px;
+      border: 0.5px solid var(--border-mid);
+      border-radius: 4px;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .weights-note { font-size: 11px; color: var(--text-secondary); margin-top: 6px; }
+    .weights-note.error { color: var(--red); }
+
+    .action-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 24px;
+      padding-top: 20px;
+      border-top: 0.5px solid var(--border);
+    }
+
+    /* ── RESULTS ── */
+    .results-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    .results-title { font-size: 15px; font-weight: 500; }
+    .results-date { font-size: 11px; color: var(--text-secondary); }
+
+    .results-section { margin-bottom: 28px; }
+    .results-section-title {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-tertiary);
+      font-weight: 500;
+      margin-bottom: 12px;
+    }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+    .metric-card {
+      background: var(--bg-secondary);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+    }
+    .metric-label { font-size: 11px; color: var(--text-secondary); margin-bottom: 4px; }
+    .metric-val { font-size: 22px; font-weight: 500; line-height: 1; }
+    .metric-unit { font-size: 11px; color: var(--text-secondary); }
+    .metric-sub { font-size: 11px; color: var(--text-secondary); margin-top: 4px; }
+
+    .macro-bar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; margin: 10px 0 14px; }
+    .macro-bar div { transition: width 0.3s; }
+    .legend { display: flex; gap: 16px; font-size: 11px; color: var(--text-secondary); margin-bottom: 8px; }
+    .legend-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      display: inline-block; margin-right: 4px;
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    .data-table th {
+      text-align: left;
+      padding: 6px 10px;
+      color: var(--text-secondary);
+      font-weight: 400;
+      border-bottom: 0.5px solid var(--border);
+      background: var(--bg-secondary);
+    }
+    .data-table td {
+      padding: 7px 10px;
+      border-bottom: 0.5px solid var(--border);
+    }
+    .data-table tr:last-child td { border-bottom: none; font-weight: 500; }
+
+    .snapshot-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      font-size: 12px;
+    }
+    .snapshot-row { display: flex; gap: 8px; }
+    .snapshot-key { color: var(--text-secondary); min-width: 120px; flex-shrink: 0; }
+
+    .portion-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .portion-card {
+      background: var(--bg-secondary);
+      border-radius: var(--radius-md);
+      padding: 12px 10px;
+      text-align: center;
+    }
+    .portion-num { font-size: 26px; font-weight: 500; line-height: 1; margin: 4px 0; }
+    .portion-label { font-size: 10px; color: var(--text-secondary); }
+
+    .coach-notes {
+      background: var(--bg-secondary);
+      border-left: 2px solid var(--border-mid);
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+      padding: 12px 16px;
+      font-size: 12px;
+      line-height: 1.65;
+      color: var(--text-secondary);
+    }
+    .coach-notes p { margin-bottom: 5px; }
+    .coach-notes p:last-child { margin-bottom: 0; }
+    .flag-high { color: var(--amber); }
+    .flag-critical { color: var(--red); }
+
+    /* ── PRINT ── */
+    @media print {
+      .no-print { display: none !important; }
+      body { background: white; font-size: 11px; color: #111; }
+      .main-layout { grid-template-columns: 1fr; }
+      .sidebar { display: none; }
+      .main-content { padding: 20px; max-width: 100%; }
+      .tabs { display: none; }
+      .tab-panel { display: block !important; }
+      #tab-intake { display: none !important; }
+      .metric-card, .portion-card { background: #f5f5f5 !important; }
+      .coach-notes { background: #f9f9f9 !important; }
+      .data-table th { background: #f5f5f5 !important; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- AUTH SCREEN -->
+  <div class="screen active" id="auth-screen">
+    <div class="auth-wrap">
+      <div class="auth-logo">Madisons' <span>Performance Nutrition</span></div>
+      <div class="auth-tagline">Coach nutrition calculator — internal tool</div>
+
+      <div class="card" id="login-card">
+        <div class="card-title">Sign in</div>
+        <div class="field"><label>Username</label><input id="login-user" type="text" placeholder="Your username" autocomplete="username"/></div>
+        <div class="field"><label>Password</label><input id="login-pass" type="password" placeholder="Your password" autocomplete="current-password"/></div>
+        <button class="btn primary full" onclick="doLogin()">Sign in</button>
+        <div class="err" id="login-err"></div>
+        <div style="display:flex;align-items:center;gap:10px;margin-top:14px"><div style="flex:1;height:0.5px;background:var(--border)"></div><span style="font-size:11px;color:var(--text-tertiary)">or</span><div style="flex:1;height:0.5px;background:var(--border)"></div></div>
+        <button class="btn full" style="margin-top:10px" onclick="continueAsGuest()">Continue as guest</button>
+        <div style="font-size:11px;color:var(--text-tertiary);text-align:center;margin-top:6px">Guest data is saved to this browser only</div>
+        <div class="auth-toggle" style="margin-top:12px">No account? <a onclick="toggleAuth(true)">Create one</a></div>
+      </div>
+
+      <div class="card" id="register-card" style="display:none">
+        <div class="card-title">Create account</div>
+        <div class="field"><label>Full name</label><input id="reg-name" type="text" placeholder="e.g. Sam Trainer"/></div>
+        <div class="field"><label>Username</label><input id="reg-user" type="text" placeholder="Choose a username" autocomplete="username"/></div>
+        <div class="field"><label>Password</label><input id="reg-pass" type="password" placeholder="Choose a password" autocomplete="new-password"/></div>
+        <button class="btn primary full" onclick="doRegister()">Create account</button>
+        <div class="err" id="reg-err"></div>
+        <div style="display:flex;align-items:center;gap:10px;margin-top:14px"><div style="flex:1;height:0.5px;background:var(--border)"></div><span style="font-size:11px;color:var(--text-tertiary)">or</span><div style="flex:1;height:0.5px;background:var(--border)"></div></div>
+        <button class="btn full" style="margin-top:10px" onclick="continueAsGuest()">Continue as guest</button>
+        <div style="font-size:11px;color:var(--text-tertiary);text-align:center;margin-top:6px">Guest data is saved to this browser only</div>
+        <div class="auth-toggle" style="margin-top:12px">Have an account? <a onclick="toggleAuth(false)">Sign in</a></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN SCREEN -->
+  <div class="screen" id="main-screen">
+    <div class="main-layout">
+
+      <div class="sidebar no-print">
+        <div class="sidebar-logo">Madisons' <span>Performance Nutrition</span></div>
+        <div class="sidebar-coach" id="sidebar-coach-name"></div>
+        <div class="sidebar-section">Clients</div>
+        <ul class="client-list" id="client-list"></ul>
+        <div class="sidebar-actions">
+          <button class="btn sm full" onclick="newClient()">+ New client</button>
+          <button class="btn sm full" onclick="logout()" id="signout-btn">Sign out</button>
+        </div>
+      </div>
+
+      <div class="main-content">
+        <div id="no-client-msg" class="no-client">
+          <p>No client selected.</p>
+          <button class="btn primary" onclick="newClient()">+ Add your first client</button>
+        </div>
+
+        <div id="client-workspace" style="display:none">
+          <div class="tabs no-print">
+            <div class="tab active" onclick="switchTab('intake')" id="tab-btn-intake">Intake</div>
+            <div class="tab" onclick="switchTab('results')" id="tab-btn-results">Results</div>
+          </div>
+
+          <!-- INTAKE TAB -->
+          <div class="tab-panel active" id="tab-intake">
+            <div id="intake-form"></div>
+            <div class="action-row no-print">
+              <button class="btn primary" onclick="calcAndShow()">Calculate &amp; view results</button>
+              <button class="btn" onclick="saveClient()">Save</button>
+            </div>
+          </div>
+
+          <!-- RESULTS TAB -->
+          <div class="tab-panel" id="tab-results">
+            <div class="results-header no-print">
+              <div>
+                <div class="results-title" id="results-client-name"></div>
+                <div class="results-date" id="results-date"></div>
+              </div>
+              <button class="btn sm" onclick="window.print()">Print / save as PDF</button>
+            </div>
+            <div id="results-output"></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── STATE ──
+var currentCoach = null;
+var currentClientId = null;
+
+// ── STORAGE HELPERS ──
+function store() {
+  try { return JSON.parse(localStorage.getItem('mn_v2') || '{}'); }
+  catch(e) { return {}; }
+}
+function persist(d) { localStorage.setItem('mn_v2', JSON.stringify(d)); }
+
+// ── AUTH ──
+function toggleAuth(showRegister) {
+  document.getElementById('login-card').style.display = showRegister ? 'none' : 'block';
+  document.getElementById('register-card').style.display = showRegister ? 'block' : 'none';
+}
+
+var GUEST_KEY = '__guest__';
+
+function continueAsGuest() {
+  var d = store();
+  if (!d.coaches) d.coaches = {};
+  if (!d.coaches[GUEST_KEY]) {
+    d.coaches[GUEST_KEY] = { name: 'Guest', password: '', clients: {} };
+    persist(d);
+  }
+  currentCoach = GUEST_KEY;
+  enterMain();
+}
+
+function doLogin() {
+  var u = document.getElementById('login-user').value.trim();
+  var p = document.getElementById('login-pass').value;
+  var d = store();
+  var errEl = document.getElementById('login-err');
+  if (!d.coaches || !d.coaches[u] || u === GUEST_KEY) { errEl.textContent = 'Username not found.'; return; }
+  if (d.coaches[u].password !== p) { errEl.textContent = 'Incorrect password.'; return; }
+  errEl.textContent = '';
+  currentCoach = u;
+  enterMain();
+}
+
+function doRegister() {
+  var name = document.getElementById('reg-name').value.trim();
+  var u = document.getElementById('reg-user').value.trim();
+  var p = document.getElementById('reg-pass').value;
+  var errEl = document.getElementById('reg-err');
+  if (!name || !u || !p) { errEl.textContent = 'All fields required.'; return; }
+  if (u === GUEST_KEY) { errEl.textContent = 'That username is reserved.'; return; }
+  var d = store();
+  if (!d.coaches) d.coaches = {};
+  if (d.coaches[u]) { errEl.textContent = 'Username already taken.'; return; }
+  d.coaches[u] = { name: name, password: p, clients: {} };
+  persist(d);
+  errEl.textContent = '';
+  currentCoach = u;
+  enterMain();
+}
+
+function logout() {
+  currentCoach = null;
+  currentClientId = null;
+  document.getElementById('main-screen').classList.remove('active');
+  document.getElementById('auth-screen').classList.add('active');
+  document.getElementById('login-user').value = '';
+  document.getElementById('login-pass').value = '';
+  document.getElementById('login-err').textContent = '';
+}
+
+// ── MAIN ──
+function enterMain() {
+  document.getElementById('auth-screen').classList.remove('active');
+  document.getElementById('main-screen').classList.add('active');
+  var d = store();
+  var coachName = d.coaches[currentCoach].name;
+  var isGuest = currentCoach === GUEST_KEY;
+  document.getElementById('sidebar-coach-name').textContent = isGuest ? 'Guest session' : coachName;
+  document.getElementById('signout-btn').textContent = isGuest ? 'Exit guest' : 'Sign out';
+  renderClientList();
+  document.getElementById('no-client-msg').style.display = 'block';
+  document.getElementById('client-workspace').style.display = 'none';
+}
+
+function renderClientList() {
+  var d = store();
+  var clients = (d.coaches[currentCoach] || {}).clients || {};
+  var ul = document.getElementById('client-list');
+  ul.innerHTML = '';
+  var ids = Object.keys(clients);
+  if (ids.length === 0) {
+    ul.innerHTML = '<li style="font-size:12px;color:var(--text-tertiary);padding:6px 10px">No clients yet</li>';
+    return;
+  }
+  ids.forEach(function(id) {
+    var li = document.createElement('li');
+    li.className = 'client-item' + (id === currentClientId ? ' active' : '');
+    li.innerHTML = '<span>' + (clients[id].name || 'Unnamed') + '</span>'
+      + '<span class="client-del" title="Delete" onclick="deleteClient(\'' + id + '\',event)">✕</span>';
+    li.onclick = function(e) { if (e.target.classList.contains('client-del')) return; loadClient(id); };
+    ul.appendChild(li);
+  });
+}
+
+function deleteClient(id, e) {
+  e.stopPropagation();
+  var name = getCoachClients()[id] ? (getCoachClients()[id].name || 'this client') : 'this client';
+  if (!confirm('Delete ' + name + '? This cannot be undone.')) return;
+  var d = store();
+  delete d.coaches[currentCoach].clients[id];
+  persist(d);
+  if (currentClientId === id) {
+    currentClientId = null;
+    document.getElementById('no-client-msg').style.display = 'block';
+    document.getElementById('client-workspace').style.display = 'none';
+  }
+  renderClientList();
+}
+
+function getCoachClients() {
+  var d = store();
+  return ((d.coaches || {})[currentCoach] || {}).clients || {};
+}
+
+function getClientData() {
+  return getCoachClients()[currentClientId] || { name: '', data: defaultData() };
+}
+
+function setClientData(data) {
+  var d = store();
+  d.coaches[currentCoach].clients[currentClientId] = { name: data.name || 'Unnamed', data: data };
+  persist(d);
+  renderClientList();
+}
+
+function defaultData() {
+  return {
+    name: '', age: '', sex: 'male',
+    weight: '', height: '',
+    bf: '', bf_skip: false,
+    activity: 'moderately_active', training_days: '',
+    goal: 'fat_loss',
+    deficit_pct: 20, deficit_label: 'moderate',
+    surplus_pct: 5, surplus_label: 'lean',
+    protein_per_kg: 2.0, fat_pct: 27.5,
+    meals: 3, meal_pattern: 'even',
+    custom_weights: [34, 33, 33],
+    carb_timing: false, training_time: 'afternoon'
+  };
+}
+
+function newClient() {
+  var id = 'c' + Date.now();
+  var d = store();
+  d.coaches[currentCoach].clients[id] = { name: 'New client', data: defaultData() };
+  persist(d);
+  loadClient(id);
+}
+
+function loadClient(id) {
+  currentClientId = id;
+  renderClientList();
+  document.getElementById('no-client-msg').style.display = 'none';
+  document.getElementById('client-workspace').style.display = 'block';
+  switchTab('intake');
+  renderIntakeForm();
+}
+
+// ── TABS ──
+function switchTab(t) {
+  ['intake', 'results'].forEach(function(name) {
+    document.getElementById('tab-btn-' + name).classList.toggle('active', name === t);
+    document.getElementById('tab-' + name).classList.toggle('active', name === t);
+  });
+}
+
+// ── INTAKE FORM ──
+function renderIntakeForm() {
+  var raw = getClientData();
+  var data = raw.data || defaultData();
+
+  var meals = data.meals || 3;
+  var mealNames = ['Breakfast', 'Lunch', 'Dinner', 'Snack 1', 'Snack 2', 'Snack 3'];
+  var weights = data.custom_weights || [];
+  while (weights.length < meals) weights.push(Math.round(100 / meals));
+
+  // Build custom meal rows
+  var mealRows = '';
+  for (var i = 0; i < meals; i++) {
+    mealRows += '<tr>'
+      + '<td style="color:var(--text-secondary)">' + (mealNames[i] || 'Meal ' + (i + 1)) + '</td>'
+      + '<td><input class="meal-w" data-idx="' + i + '" type="number" min="1" max="100" value="' + (weights[i] || Math.round(100 / meals)) + '"/>'
+      + ' <span style="font-size:11px;color:var(--text-secondary)">%</span></td>'
+      + '</tr>';
+  }
+
+  var html = '';
+
+  // Section: Client basics
+  html += '<div class="section-label">Client basics</div>';
+  html += '<div class="form-grid">';
+  html += '<div class="field"><label>Client name</label>'
+    + '<input id="f-name" type="text" value="' + esc(data.name) + '" placeholder="e.g. Alex Johnson"/></div>';
+  html += '<div class="field"><label>Age</label>'
+    + '<input id="f-age" type="number" min="10" max="100" value="' + esc(data.age) + '" placeholder="years"/></div>';
+  html += '<div class="field"><label>Sex</label>'
+    + '<select id="f-sex">'
+    + '<option value="male"' + sel(data.sex, 'male') + '>Male</option>'
+    + '<option value="female"' + sel(data.sex, 'female') + '>Female</option>'
+    + '</select></div>';
+  html += '<div class="field"><label>Weight (kg)</label>'
+    + '<input id="f-weight" type="number" step="0.1" min="30" max="300" value="' + esc(data.weight) + '" placeholder="kg"/></div>';
+  html += '<div class="field"><label>Height (cm)</label>'
+    + '<input id="f-height" type="number" min="100" max="250" value="' + esc(data.height) + '" placeholder="cm"/></div>';
+  html += '<div class="field"><label>Body fat %'
+    + (data.bf_skip ? '<span class="skipped-pill">skipped</span>' : '') + '</label>'
+    + '<input id="f-bf" type="number" step="0.1" min="3" max="70" value="' + esc(data.bf) + '" placeholder="optional"' + (data.bf_skip ? ' disabled' : '') + '/>'
+    + '<span class="skip-link" onclick="toggleSkip(\'bf_skip\',\'f-bf\')">' + (data.bf_skip ? 'Un-skip' : 'Skip this field') + '</span></div>';
+  html += '</div>';
+
+  // Section: Training & goal
+  html += '<div class="section-label">Training &amp; goal</div>';
+  html += '<div class="form-grid">';
+  html += '<div class="field"><label>Activity level</label>'
+    + '<select id="f-activity">'
+    + ['sedentary', 'lightly_active', 'moderately_active', 'very_active', 'extremely_active'].map(function(v) {
+        return '<option value="' + v + '"' + sel(data.activity, v) + '>' + v.replace(/_/g, ' ') + '</option>';
+      }).join('')
+    + '</select></div>';
+  html += '<div class="field"><label>Training days / week</label>'
+    + '<input id="f-tdays" type="number" min="0" max="7" value="' + esc(data.training_days) + '" placeholder="e.g. 4"/></div>';
+  html += '<div class="field span2"><label>Goal</label>'
+    + '<div class="radio-group" id="goal-group">'
+    + [['fat_loss','Fat loss'],['muscle_gain','Muscle gain'],['recomposition','Recomposition'],['maintenance','Maintenance'],['performance','Performance']].map(function(pair) {
+        return '<div class="radio-opt' + (data.goal === pair[0] ? ' selected' : '') + '" data-val="' + pair[0] + '" onclick="selectGoal(this)">' + pair[1] + '</div>';
+      }).join('')
+    + '</div></div>';
+  html += '</div>';
+
+  // Section: Calorie target
+  html += '<div class="section-label">Calorie target</div>';
+  html += '<div id="cal-adjust-section">';
+  html += buildCalAdjust(data);
+  html += '</div>';
+
+  // Section: Macros
+  html += '<div class="section-label">Macro split</div>';
+  html += '<div class="form-grid">';
+  html += '<div class="field span2"><label>Protein (g per kg bodyweight)</label>'
+    + '<div class="slider-wrap"><div class="slider-row">'
+    + '<input type="range" id="sl-protein" min="1.6" max="3.0" step="0.1" value="' + (data.protein_per_kg || 2.0) + '" oninput="updSlider(this,\'sv-protein\',\'g/kg\')"/>'
+    + '<span class="slider-val" id="sv-protein">' + (data.protein_per_kg || 2.0) + ' g/kg</span>'
+    + '</div></div></div>';
+  html += '<div class="field span2"><label>Fat (% of total calories) — carbs fill the remainder</label>'
+    + '<div class="slider-wrap"><div class="slider-row">'
+    + '<input type="range" id="sl-fat" min="15" max="40" step="0.5" value="' + (data.fat_pct || 27.5) + '" oninput="updSlider(this,\'sv-fat\',\'%\')"/>'
+    + '<span class="slider-val" id="sv-fat">' + (data.fat_pct || 27.5) + '%</span>'
+    + '</div></div></div>';
+  html += '</div>';
+
+  // Section: Meal structure
+  html += '<div class="section-label">Meal structure</div>';
+  html += '<div class="form-grid">';
+  html += '<div class="field"><label>Meals per day</label>'
+    + '<select id="f-meals" onchange="updMealCount()">'
+    + [2,3,4,5,6].map(function(n) { return '<option value="' + n + '"' + sel(data.meals, n) + '>' + n + ' meals</option>'; }).join('')
+    + '</select></div>';
+  html += '<div class="field"><label>Distribution</label>'
+    + '<select id="f-pattern" onchange="updMealPattern()">'
+    + '<option value="even"' + sel(data.meal_pattern, 'even') + '>Even split</option>'
+    + '<option value="custom"' + sel(data.meal_pattern, 'custom') + '>Custom weighting</option>'
+    + '</select></div>';
+  html += '</div>';
+  html += '<div id="custom-meals-wrap" style="' + (data.meal_pattern === 'custom' ? '' : 'display:none') + '">'
+    + '<table class="meal-weights"><thead><tr><th>Meal</th><th>% of daily calories</th></tr></thead>'
+    + '<tbody id="meal-rows">' + mealRows + '</tbody></table>'
+    + '<div class="weights-note" id="weights-sum-note"></div>'
+    + '</div>';
+
+  // Section: Carb timing
+  html += '<div class="section-label">Carb timing</div>';
+  html += '<div class="form-grid">';
+  html += '<div class="field"><label>Distribute carbs around training?</label>'
+    + '<div class="radio-group" id="carbt-group">'
+    + '<div class="radio-opt' + (!data.carb_timing ? ' selected' : '') + '" onclick="setCarbTiming(false,this)">Off — even distribution</div>'
+    + '<div class="radio-opt' + (data.carb_timing ? ' selected' : '') + '" onclick="setCarbTiming(true,this)">Yes — active timing</div>'
+    + '</div></div>';
+  html += '<div class="field" id="training-time-wrap" style="' + (data.carb_timing ? '' : 'display:none') + '">'
+    + '<label>Training time</label>'
+    + '<select id="f-traintime">'
+    + ['morning','midday','afternoon','evening'].map(function(v) {
+        return '<option value="' + v + '"' + sel(data.training_time, v) + '>' + v.charAt(0).toUpperCase() + v.slice(1) + '</option>';
+      }).join('')
+    + '</select></div>';
+  html += '</div>';
+
+  document.getElementById('intake-form').innerHTML = html;
+  updWeightsSum();
+}
+
+function buildCalAdjust(data) {
+  var goal = data.goal || 'fat_loss';
+  if (goal === 'fat_loss') {
+    return '<div class="form-grid">'
+      + '<div class="field span2"><label>Deficit band</label>'
+      + '<div class="radio-group" id="def-group">'
+      + [['conservative','Conservative (10–15%)'],['moderate','Moderate (15–22%)'],['aggressive','Aggressive (22–28%)'],['maximum','Maximum (28–35%)']]
+          .map(function(o) { return '<div class="radio-opt' + (data.deficit_label === o[0] ? ' selected' : '') + '" data-val="' + o[0] + '" onclick="selectDefBand(this)">' + o[1] + '</div>'; })
+          .join('')
+      + '</div>'
+      + '<div class="slider-wrap" style="margin-top:14px"><label style="font-size:12px;color:var(--text-secondary);display:block;margin-bottom:4px">Fine-tune deficit %</label>'
+      + '<div class="slider-row">'
+      + '<input type="range" id="sl-deficit" min="10" max="35" step="1" value="' + (data.deficit_pct || 20) + '" oninput="updSlider(this,\'sv-deficit\',\'%\')"/>'
+      + '<span class="slider-val" id="sv-deficit">' + (data.deficit_pct || 20) + '%</span>'
+      + '</div></div>'
+      + '</div></div>';
+  }
+  if (goal === 'muscle_gain' || goal === 'performance') {
+    return '<div class="form-grid">'
+      + '<div class="field span2"><label>Surplus band</label>'
+      + '<div class="radio-group" id="sur-group">'
+      + [['lean','Lean (3–5%)'],['moderate','Moderate (5–10%)'],['aggressive','Aggressive (10–15%)']]
+          .map(function(o) { return '<div class="radio-opt' + (data.surplus_label === o[0] ? ' selected' : '') + '" data-val="' + o[0] + '" onclick="selectSurBand(this)">' + o[1] + '</div>'; })
+          .join('')
+      + '</div>'
+      + '<div class="slider-wrap" style="margin-top:14px"><label style="font-size:12px;color:var(--text-secondary);display:block;margin-bottom:4px">Fine-tune surplus %</label>'
+      + '<div class="slider-row">'
+      + '<input type="range" id="sl-surplus" min="3" max="15" step="1" value="' + (data.surplus_pct || 5) + '" oninput="updSlider(this,\'sv-surplus\',\'%\')"/>'
+      + '<span class="slider-val" id="sv-surplus">' + (data.surplus_pct || 5) + '%</span>'
+      + '</div></div>'
+      + '</div></div>';
+  }
+  if (goal === 'recomposition') return '<p style="font-size:12px;color:var(--text-secondary);padding:6px 0">Calories set at TDEE. No deficit or surplus applied for recomposition.</p>';
+  if (goal === 'maintenance') return '<p style="font-size:12px;color:var(--text-secondary);padding:6px 0">Calories set at TDEE for maintenance.</p>';
+  return '';
+}
+
+// ── FORM INTERACTION ──
+function updSlider(el, outId, unit) {
+  var v = parseFloat(el.value);
+  var display = (unit === '%') ? Math.round(v) + '%' : v.toFixed(1) + ' ' + unit;
+  document.getElementById(outId).textContent = display;
+}
+
+function selectGoal(el) {
+  document.querySelectorAll('#goal-group .radio-opt').forEach(function(e) { e.classList.remove('selected'); });
+  el.classList.add('selected');
+  var goal = el.getAttribute('data-val');
+  var d = collectFormData();
+  d.goal = goal;
+  document.getElementById('cal-adjust-section').innerHTML = buildCalAdjust(d);
+}
+
+function selectDefBand(el) {
+  document.querySelectorAll('#def-group .radio-opt').forEach(function(e) { e.classList.remove('selected'); });
+  el.classList.add('selected');
+  var ranges = { conservative: 12, moderate: 18, aggressive: 25, maximum: 31 };
+  var band = el.getAttribute('data-val');
+  var sl = document.getElementById('sl-deficit');
+  if (sl) { sl.value = ranges[band] || 18; updSlider(sl, 'sv-deficit', '%'); }
+}
+
+function selectSurBand(el) {
+  document.querySelectorAll('#sur-group .radio-opt').forEach(function(e) { e.classList.remove('selected'); });
+  el.classList.add('selected');
+  var ranges = { lean: 4, moderate: 7, aggressive: 12 };
+  var band = el.getAttribute('data-val');
+  var sl = document.getElementById('sl-surplus');
+  if (sl) { sl.value = ranges[band] || 7; updSlider(sl, 'sv-surplus', '%'); }
+}
+
+function setCarbTiming(active, el) {
+  document.querySelectorAll('#carbt-group .radio-opt').forEach(function(e) { e.classList.remove('selected'); });
+  el.classList.add('selected');
+  document.getElementById('training-time-wrap').style.display = active ? 'block' : 'none';
+}
+
+function updMealCount() {
+  var n = parseInt(document.getElementById('f-meals').value);
+  var mealNames = ['Breakfast', 'Lunch', 'Dinner', 'Snack 1', 'Snack 2', 'Snack 3'];
+  var even = Math.round(100 / n);
+  var rows = '';
+  for (var i = 0; i < n; i++) {
+    var w = i === n - 1 ? 100 - even * (n - 1) : even;
+    rows += '<tr>'
+      + '<td style="color:var(--text-secondary)">' + (mealNames[i] || 'Meal ' + (i + 1)) + '</td>'
+      + '<td><input class="meal-w" data-idx="' + i + '" type="number" min="1" max="100" value="' + w + '"/>'
+      + ' <span style="font-size:11px;color:var(--text-secondary)">%</span></td>'
+      + '</tr>';
+  }
+  document.getElementById('meal-rows').innerHTML = rows;
+  updWeightsSum();
+}
+
+function updMealPattern() {
+  var v = document.getElementById('f-pattern').value;
+  document.getElementById('custom-meals-wrap').style.display = v === 'custom' ? 'block' : 'none';
+}
+
+function updWeightsSum() {
+  var inputs = document.querySelectorAll('.meal-w');
+  if (!inputs.length) return;
+  var sum = 0;
+  inputs.forEach(function(el) { sum += parseInt(el.value) || 0; });
+  var note = document.getElementById('weights-sum-note');
+  if (!note) return;
+  note.textContent = 'Total: ' + sum + '% ' + (sum === 100 ? '✓' : '(must equal 100%)');
+  note.className = 'weights-note' + (sum !== 100 ? ' error' : '');
+}
+
+function toggleSkip(key, inputId) {
+  // Save the whole form first so weight/height values are not lost on re-render
+  var data = collectFormData();
+  data[key] = !data[key];
+  // If un-skipping BF%, clear the stored bf value so the field opens blank
+  if (!data[key] && key === 'bf_skip') data.bf = null;
+  setClientData(data);
+  renderIntakeForm();
+}
+
+// ── COLLECT FORM DATA ──
+function collectFormData() {
+  var raw = getClientData();
+  var data = raw.data || defaultData();
+
+  var v = function(id) { var el = document.getElementById(id); return el ? el.value : ''; };
+
+  data.name = v('f-name').trim() || 'Unnamed';
+  data.age = parseFloat(v('f-age')) || null;
+  data.sex = v('f-sex') || 'male';
+  data.weight = parseFloat(v('f-weight')) || null;
+  data.height = parseFloat(v('f-height')) || null;
+  if (!data.bf_skip) data.bf = parseFloat(v('f-bf')) || null;
+
+  data.activity = v('f-activity') || 'moderately_active';
+  data.training_days = parseInt(v('f-tdays')) || null;
+
+  var goalSel = document.querySelector('#goal-group .selected');
+  if (goalSel) data.goal = goalSel.getAttribute('data-val') || data.goal;
+
+  var pSl = document.getElementById('sl-protein');
+  if (pSl) data.protein_per_kg = parseFloat(pSl.value) || 2.0;
+  var fSl = document.getElementById('sl-fat');
+  if (fSl) data.fat_pct = parseFloat(fSl.value) || 27.5;
+
+  var dSl = document.getElementById('sl-deficit');
+  if (dSl) data.deficit_pct = parseInt(dSl.value) || 20;
+  var dBand = document.querySelector('#def-group .selected');
+  if (dBand) data.deficit_label = dBand.getAttribute('data-val') || 'moderate';
+
+  var sSl = document.getElementById('sl-surplus');
+  if (sSl) data.surplus_pct = parseInt(sSl.value) || 5;
+  var sBand = document.querySelector('#sur-group .selected');
+  if (sBand) data.surplus_label = sBand.getAttribute('data-val') || 'lean';
+
+  var mEl = document.getElementById('f-meals');
+  if (mEl) data.meals = parseInt(mEl.value) || 3;
+  var pEl = document.getElementById('f-pattern');
+  if (pEl) data.meal_pattern = pEl.value;
+
+  var mw = [];
+  document.querySelectorAll('.meal-w').forEach(function(el) { mw.push(parseInt(el.value) || 0); });
+  if (mw.length) data.custom_weights = mw;
+
+  var ctSel = document.querySelector('#carbt-group .selected');
+  if (ctSel) data.carb_timing = ctSel.textContent.indexOf('Yes') > -1;
+  var ttEl = document.getElementById('f-traintime');
+  if (ttEl) data.training_time = ttEl.value;
+
+  return data;
+}
+
+function saveClient() {
+  var data = collectFormData();
+  setClientData(data);
+}
+
+function calcAndShow() {
+  var data = collectFormData();
+  setClientData(data);
+
+  if (!data.weight || !data.height || !data.age) {
+    alert('Please enter weight, height, and age before calculating.');
+    return;
+  }
+
+  var results = calculate(data);
+  document.getElementById('results-client-name').textContent = data.name || 'Unnamed';
+  document.getElementById('results-date').textContent = 'Generated ' + new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  renderResults(results, data);
+  switchTab('results');
+}
+
+// ── CALCULATIONS ──
+function calculate(d) {
+  var r = {};
+  var w = d.weight, h = d.height, age = d.age;
+
+  // BMR — Harris-Benedict revised
+  var bmr = d.sex === 'female'
+    ? 447.593 + (9.247 * w) + (3.098 * h) - (4.330 * age)
+    : 88.362 + (13.397 * w) + (4.799 * h) - (5.677 * age);
+
+  var mults = { sedentary: 1.2, lightly_active: 1.375, moderately_active: 1.55, very_active: 1.725, extremely_active: 1.9 };
+  var tdee = bmr * (mults[d.activity] || 1.55);
+
+  r.bmr = Math.round(bmr);
+  r.tdee = Math.round(tdee);
+
+  // Calorie target
+  var target = tdee, adjLabel = 'at TDEE', adjPct = 0;
+  if (d.goal === 'fat_loss') {
+    adjPct = Math.min(Math.max(d.deficit_pct || 20, 10), 35);
+    target = tdee * (1 - adjPct / 100);
+    adjLabel = adjPct + '% deficit';
+  } else if (d.goal === 'muscle_gain' || d.goal === 'performance') {
+    adjPct = Math.min(Math.max(d.surplus_pct || 5, 3), 15);
+    target = tdee * (1 + adjPct / 100);
+    adjLabel = adjPct + '% surplus';
+  }
+  r.target = Math.round(target);
+  r.adjLabel = adjLabel;
+  r.adjPct = adjPct;
+
+  // Macros
+  var pPerKg = d.protein_per_kg || 2.0;
+  var protG = Math.round(pPerKg * w);
+  var protCal = protG * 4;
+  var fatCal = Math.round(r.target * (d.fat_pct || 27.5) / 100);
+  var fatG = Math.round(fatCal / 9);
+  var carbCal = Math.max(0, Math.round(r.target - protCal - fatCal));
+  var carbG = Math.round(carbCal / 4);
+
+  r.macros = {
+    prot: { g: protG, cal: protCal, pct: Math.round(protCal / r.target * 100) },
+    carb: { g: carbG, cal: carbCal, pct: Math.round(carbCal / r.target * 100) },
+    fat:  { g: fatG,  cal: fatCal,  pct: Math.round(fatCal  / r.target * 100) }
+  };
+
+  // Meal distribution
+  var meals = d.meals || 3;
+  var mealNames = ['Breakfast', 'Lunch', 'Dinner', 'Snack 1', 'Snack 2', 'Snack 3'];
+  var weights = [];
+
+  if (d.meal_pattern === 'custom' && d.custom_weights && d.custom_weights.length === meals) {
+    var sum = d.custom_weights.reduce(function(a, b) { return a + b; }, 0);
+    weights = d.custom_weights.map(function(w) { return w / sum; });
+  } else {
+    for (var i = 0; i < meals; i++) weights.push(1 / meals);
+  }
+
+  // Carb timing distribution
+  var carbDist = [];
+  if (d.carb_timing) {
+    var trainIdx = d.training_time === 'morning' ? 0
+      : d.training_time === 'midday' ? Math.floor(meals / 2)
+      : d.training_time === 'afternoon' ? (meals > 3 ? 2 : 1)
+      : meals - 1;
+    var postIdx = Math.min(trainIdx + 1, meals - 1);
+    var preShare = 0.37, postShare = 0.32, remShare = 1 - preShare - postShare;
+    var otherCount = Math.max(1, meals - 2);
+    for (var i = 0; i < meals; i++) {
+      if (i === trainIdx) carbDist.push(preShare);
+      else if (i === postIdx) carbDist.push(postShare);
+      else carbDist.push(remShare / otherCount);
+    }
+  }
+
+  r.meals = [];
+  for (var i = 0; i < meals; i++) {
+    var wt = weights[i];
+    r.meals.push({
+      name: mealNames[i] || 'Meal ' + (i + 1),
+      cal:  Math.round(r.target * wt),
+      prot: Math.round(r.macros.prot.g * wt),
+      carb: d.carb_timing && carbDist.length ? Math.round(r.macros.carb.g * carbDist[i]) : Math.round(r.macros.carb.g * wt),
+      fat:  Math.round(r.macros.fat.g * wt)
+    });
+  }
+
+  // PN portions
+  r.portions = {
+    prot: Math.round(r.macros.prot.g / 22.5),
+    carb: Math.round(r.macros.carb.g / 22.5),
+    fat:  Math.round(r.macros.fat.g / 8.5),
+    veg:  5
+  };
+
+  // Coach notes
+  r.notes = [];
+  if (d.goal === 'fat_loss' && adjPct >= 35) r.notes.push({ level: 'critical', text: 'Deficit at 35%+ — serious risk of muscle loss, fatigue, and metabolic adaptation. Review with client before proceeding.' });
+  else if (d.goal === 'fat_loss' && adjPct >= 28) r.notes.push({ level: 'high', text: 'High deficit (' + adjPct + '%). Monitor adherence, training output, and energy closely.' });
+  if ((d.goal === 'muscle_gain' || d.goal === 'performance') && adjPct >= 10) r.notes.push({ level: 'high', text: 'Surplus above 10% — fat accumulation risk increases meaningfully. Monitor body composition monthly.' });
+  if (d.goal === 'recomposition') r.notes.push({ level: 'info', text: 'Recomp: progress is inherently slower than a dedicated fat loss or muscle gain phase. Manage client expectations accordingly.' });
+  if (d.carb_timing) r.notes.push({ level: 'info', text: 'Carb timing is active. Pre-training meal carries ~37% of daily carbs; post-training ~32%. Fat and protein remain evenly distributed.' });
+  if (r.macros.carb.g < 50) r.notes.push({ level: 'high', text: 'Carbohydrate target is very low (' + r.macros.carb.g + 'g). Review fat and protein allocation if this is unintentional.' });
+  if (!d.bf && !d.bf_skip) r.notes.push({ level: 'info', text: 'BF% not recorded. Protein is calculated at ' + pPerKg + 'g/kg total bodyweight. Confirm BF% to refine if desired.' });
+  if (d.bf) {
+    var lbm = w * (1 - d.bf / 100);
+    var lbmProt = Math.round(2.0 * lbm);
+    if (Math.abs(lbmProt - protG) > 15) r.notes.push({ level: 'info', text: 'LBM-based protein (2g/kg LBM) would be ' + lbmProt + 'g vs current ' + protG + 'g. Consider adjusting if client is at higher body fat.' });
+  }
+
+  return r;
+}
+
+// ── RENDER RESULTS ──
+function renderResults(r, d) {
+  var mealTotals = r.meals.reduce(function(a, m) {
+    return { cal: a.cal + m.cal, prot: a.prot + m.prot, carb: a.carb + m.carb, fat: a.fat + m.fat };
+  }, { cal: 0, prot: 0, carb: 0, fat: 0 });
+
+  var mealRows = r.meals.map(function(m) {
+    return '<tr>'
+      + '<td>' + m.name + '</td><td>' + m.cal + '</td>'
+      + '<td>' + m.prot + 'g</td><td>' + m.carb + 'g</td><td>' + m.fat + 'g</td>'
+      + '</tr>';
+  }).join('');
+
+  var portionMealRows = r.meals.map(function(m) {
+    return '<tr>'
+      + '<td>' + m.name + '</td>'
+      + '<td>' + Math.round(m.prot / 22.5) + ' palms</td>'
+      + '<td>' + Math.round(m.carb / 22.5) + ' cupped hands</td>'
+      + '<td>' + Math.round(m.fat / 8.5) + ' thumbs</td>'
+      + '</tr>';
+  }).join('');
+
+  var snapFields = [
+    ['Name', d.name],
+    ['Age / Sex', d.age && d.sex ? d.age + ' / ' + d.sex : null],
+    ['Weight / Height', d.weight && d.height ? d.weight + 'kg / ' + d.height + 'cm' : null],
+    ['Body fat', !d.bf_skip && d.bf ? d.bf + '%' : null],
+    ['Activity level', d.activity ? d.activity.replace(/_/g, ' ') : null],
+    ['Training days', d.training_days ? d.training_days + ' days/week' : null],
+    ['Goal', d.goal ? d.goal.replace(/_/g, ' ') : null],
+    ['Carb timing', d.carb_timing ? 'Active — ' + d.training_time : 'Off (even distribution)']
+  ].filter(function(f) { return f[1]; });
+
+  var snapHtml = snapFields.map(function(f) {
+    return '<div class="snapshot-row"><span class="snapshot-key">' + f[0] + '</span><span>' + f[1] + '</span></div>';
+  }).join('');
+
+  var notesHtml = r.notes.length
+    ? r.notes.map(function(n) {
+        var cls = n.level === 'critical' ? 'flag-critical' : n.level === 'high' ? 'flag-high' : '';
+        return '<p class="' + cls + '">' + n.text + '</p>';
+      }).join('')
+    : '<p>No flags for this client.</p>';
+
+  document.getElementById('results-output').innerHTML = ''
+
+    + '<div class="results-section">'
+    + '<div class="results-section-title">Client snapshot</div>'
+    + '<div class="snapshot-grid">' + snapHtml + '</div>'
+    + '</div>'
+
+    + '<div class="results-section">'
+    + '<div class="results-section-title">Calculations</div>'
+    + '<div class="metric-grid">'
+    + metricCard('BMR', r.bmr, 'kcal', '')
+    + metricCard('TDEE', r.tdee, 'kcal', '')
+    + metricCard('Adjustment', r.adjLabel, '', '')
+    + metricCard('Target', r.target, 'kcal / day', '')
+    + '</div>'
+    + '</div>'
+
+    + '<div class="results-section">'
+    + '<div class="results-section-title">Daily macro targets</div>'
+    + '<div class="legend">'
+    + '<span><span class="legend-dot" style="background:var(--blue)"></span>Protein ' + r.macros.prot.pct + '%</span>'
+    + '<span><span class="legend-dot" style="background:var(--green)"></span>Carbs ' + r.macros.carb.pct + '%</span>'
+    + '<span><span class="legend-dot" style="background:var(--amber)"></span>Fat ' + r.macros.fat.pct + '%</span>'
+    + '</div>'
+    + '<div class="macro-bar">'
+    + '<div style="width:' + r.macros.prot.pct + '%;background:var(--blue)"></div>'
+    + '<div style="width:' + r.macros.carb.pct + '%;background:var(--green)"></div>'
+    + '<div style="width:' + r.macros.fat.pct + '%;background:var(--amber)"></div>'
+    + '</div>'
+    + '<table class="data-table"><thead><tr><th>Macro</th><th>Grams</th><th>Calories</th><th>% of total</th></tr></thead><tbody>'
+    + '<tr><td>Protein</td><td>' + r.macros.prot.g + 'g</td><td>' + r.macros.prot.cal + ' kcal</td><td>' + r.macros.prot.pct + '%</td></tr>'
+    + '<tr><td>Carbohydrates</td><td>' + r.macros.carb.g + 'g</td><td>' + r.macros.carb.cal + ' kcal</td><td>' + r.macros.carb.pct + '%</td></tr>'
+    + '<tr><td>Fat</td><td>' + r.macros.fat.g + 'g</td><td>' + r.macros.fat.cal + ' kcal</td><td>' + r.macros.fat.pct + '%</td></tr>'
+    + '<tr><td>Total</td><td>—</td><td>' + r.target + ' kcal</td><td>100%</td></tr>'
+    + '</tbody></table>'
+    + '</div>'
+
+    + '<div class="results-section">'
+    + '<div class="results-section-title">Meal distribution'
+    + (d.meal_pattern === 'custom' ? ' — custom weighting' : ' — even split')
+    + (d.carb_timing ? ' · carb timing active (' + d.training_time + ')' : '')
+    + '</div>'
+    + '<table class="data-table"><thead><tr><th>Meal</th><th>Calories</th><th>Protein</th><th>Carbs</th><th>Fat</th></tr></thead><tbody>'
+    + mealRows
+    + '<tr><td>Total</td><td>' + mealTotals.cal + '</td><td>' + mealTotals.prot + 'g</td><td>' + mealTotals.carb + 'g</td><td>' + mealTotals.fat + 'g</td></tr>'
+    + '</tbody></table>'
+    + '</div>'
+
+    + '<div class="results-section">'
+    + '<div class="results-section-title">PN hand portions</div>'
+    + '<div class="portion-grid">'
+    + '<div class="portion-card"><div class="portion-label">Protein</div><div class="portion-num">' + r.portions.prot + '</div><div class="portion-label">palms / day</div></div>'
+    + '<div class="portion-card"><div class="portion-label">Carbs</div><div class="portion-num">' + r.portions.carb + '</div><div class="portion-label">cupped hands / day</div></div>'
+    + '<div class="portion-card"><div class="portion-label">Fat</div><div class="portion-num">' + r.portions.fat + '</div><div class="portion-label">thumbs / day</div></div>'
+    + '<div class="portion-card"><div class="portion-label">Vegetables</div><div class="portion-num">5+</div><div class="portion-label">fists / day (minimum)</div></div>'
+    + '</div>'
+    + '<table class="data-table" style="font-size:11px"><thead><tr><th>Meal</th><th>Protein palms</th><th>Carb cupped hands</th><th>Fat thumbs</th></tr></thead><tbody>'
+    + portionMealRows
+    + '</tbody></table>'
+    + '<p style="font-size:11px;color:var(--text-secondary);margin-top:8px">Individual food choices will shift these figures. These are working approximations.</p>'
+    + '</div>'
+
+    + '<div class="results-section">'
+    + '<div class="results-section-title">Coach notes</div>'
+    + '<div class="coach-notes">' + notesHtml + '</div>'
+    + '</div>';
+}
+
+function metricCard(label, val, unit, sub) {
+  return '<div class="metric-card">'
+    + '<div class="metric-label">' + label + '</div>'
+    + '<div class="metric-val">' + val + (unit ? '<span class="metric-unit"> ' + unit + '</span>' : '') + '</div>'
+    + (sub ? '<div class="metric-sub">' + sub + '</div>' : '')
+    + '</div>';
+}
+
+// ── UTILS ──
+function esc(v) { return v === null || v === undefined ? '' : String(v).replace(/"/g, '&quot;'); }
+function sel(current, val) { return String(current) === String(val) ? ' selected' : ''; }
+</script>
+</body>
+</html>
